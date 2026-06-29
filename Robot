@@ -1,0 +1,71 @@
+from microbit import *
+import time
+
+# Motor pin definition
+# Left motor: P0 speed, P1 direction
+# Right motor: P2 speed, P8 direction
+MOTOR_L_SPEED = pin0
+MOTOR_L_DIR = pin1
+MOTOR_R_SPEED = pin2
+MOTOR_R_DIR = pin8
+
+# Tracking sensor pin
+SENSOR_LEFT = pin12
+SENSOR_RIGHT = pin13
+
+# Speed parameter (0~1023)
+BASE_SPEED = 600
+TURN_SPEED = 350
+
+# Motor control function
+def set_motor(left_speed, right_speed):
+    # Left motor forward
+    if left_speed > 0:
+        MOTOR_L_DIR.write_digital(1)
+    else:
+        MOTOR_L_DIR.write_digital(0)
+    MOTOR_L_SPEED.write_analog(abs(left_speed))
+    
+    # Right motor forward
+    if right_speed > 0:
+        MOTOR_R_DIR.write_digital(1)
+    else:
+        MOTOR_R_DIR.write_digital(0)
+    MOTOR_R_SPEED.write_analog(abs(right_speed))
+
+# Straight movement
+def car_straight():
+    set_motor(BASE_SPEED, BASE_SPEED)
+
+# Turn left correction
+def car_turn_left():
+    set_motor(TURN_SPEED, BASE_SPEED)
+
+# Turn right correction
+def car_turn_right():
+    set_motor(BASE_SPEED, TURN_SPEED)
+
+# Stop car
+def car_stop():
+    set_motor(0, 0)
+
+# Main tracking loop for circle route
+while True:
+    # Read tracking sensor value: dark line = 0, white ground = 1
+    sen_l = SENSOR_LEFT.read_digital()
+    sen_r = SENSOR_RIGHT.read_digital()
+
+    # Case 1: Both sensors on white ground, go straight along circle
+    if sen_l == 1 and sen_r == 1:
+        car_straight()
+    # Case 2: Left sensor hit black line, turn right to stay on track
+    elif sen_l == 0 and sen_r == 1:
+        car_turn_right()
+    # Case 3: Right sensor hit black line, turn left to stay on track
+    elif sen_l == 1 and sen_r == 0:
+        car_turn_left()
+    # Case 4: Both sensors hit line (big curve of circle), slow slight turn
+    else:
+        set_motor(TURN_SPEED, TURN_SPEED)
+    
+    time.sleep_ms(15)
